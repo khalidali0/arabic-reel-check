@@ -14,6 +14,8 @@ rules into one command.
 - Audio is **stereo** (2+ channels)
 - Mean loudness is clearly audible (≥ −18 dB by default)
 - Peak level does not clip (≤ −0.3 dB)
+- Arabic ASS/SRT subtitles: no overlaps, invalid timing, empty cues,
+  flashes under 0.8s, lines over 42 chars, or reading speed over 20 chars/sec
 
 ## Install
 
@@ -35,6 +37,8 @@ arabic-reel-check check my-video.mp4
 
 arabic-reel-check check my-video.mp4 --json
 arabic-reel-check template --title "الذرة السلمية" > subs.ass
+arabic-reel-check lint-subs subs.ass
+# PASS  2 cue(s): no timing or readability issues
 ```
 
 The `template` command prints a ready-to-edit ASS subtitle file sized for
@@ -42,7 +46,6 @@ The `template` command prints a ready-to-edit ASS subtitle file sized for
 
 ## Roadmap
 
-- Subtitle timing/overlap linting for Arabic ASS/SRT files
 - Safe-zone overlay preview (TikTok/Reels UI areas)
 - Loudness normalization helper (`loudnorm`) with stereo guarantee
 - Material/colour continuity notes for product-making videos
