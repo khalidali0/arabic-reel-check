@@ -1,0 +1,57 @@
+# Arabic Reel Check
+
+**Production QA for Arabic vertical videos** — catch the mistakes that force a
+re-export *before* you publish to TikTok or Reels.
+
+Arabic short-form creators keep hitting the same silent failures: a landscape
+export, mono audio, a voiceover too quiet to hear on a phone, or subtitles
+that break right-to-left rendering. `arabic-reel-check` turns those production
+rules into one command.
+
+## Checks
+
+- Vertical resolution is exactly **1080×1920**
+- Audio is **stereo** (2+ channels)
+- Mean loudness is clearly audible (≥ −18 dB by default)
+- Peak level does not clip (≤ −0.3 dB)
+
+## Install
+
+Requires Python 3.10+ and `ffmpeg`/`ffprobe` on your PATH.
+
+```bash
+pip install -e .
+```
+
+## Usage
+
+```bash
+arabic-reel-check check my-video.mp4
+# PASS  vertical_resolution: 1080x1920 (target 1080x1920)
+# PASS  stereo_audio: 2 audio channel(s)
+# PASS  has_duration: 84.00s
+# PASS  audible_loudness: mean -14.8 dB (minimum -18.0 dB)
+# PASS  no_clipping: max -0.8 dB
+
+arabic-reel-check check my-video.mp4 --json
+arabic-reel-check template --title "الذرة السلمية" > subs.ass
+```
+
+The `template` command prints a ready-to-edit ASS subtitle file sized for
+1080×1920 with an Arabic font stack and safe bottom margins for platform UI.
+
+## Roadmap
+
+- Subtitle timing/overlap linting for Arabic ASS/SRT files
+- Safe-zone overlay preview (TikTok/Reels UI areas)
+- Loudness normalization helper (`loudnorm`) with stereo guarantee
+- Material/colour continuity notes for product-making videos
+
+## Contributing
+
+Issues and pull requests are welcome — especially from Arabic creators with
+real export failures to encode as checks.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
