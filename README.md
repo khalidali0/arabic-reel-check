@@ -14,6 +14,8 @@ rules into one command.
 - Audio is **stereo** (2+ channels)
 - Mean loudness is clearly audible (≥ −18 dB by default)
 - Peak level does not clip (≤ −0.3 dB)
+- Loudness normalization to a target LUFS with true-peak limiting and a
+  stereo guarantee (video stream copied untouched)
 - Arabic ASS/SRT subtitles: no overlaps, invalid timing, empty cues,
   flashes under 0.8s, lines over 42 chars, or reading speed over 20 chars/sec
 
@@ -39,6 +41,9 @@ arabic-reel-check check my-video.mp4 --json
 arabic-reel-check template --title "الذرة السلمية" > subs.ass
 arabic-reel-check lint-subs subs.ass
 # PASS  2 cue(s): no timing or readability issues
+
+arabic-reel-check normalize quiet-mono.mp4 loud-stereo.mp4
+# PASS  normalized quiet-mono.mp4 -> loud-stereo.mp4 (-14 LUFS, true peak -1 dBTP, stereo 48 kHz)
 ```
 
 The `template` command prints a ready-to-edit ASS subtitle file sized for
@@ -47,7 +52,6 @@ The `template` command prints a ready-to-edit ASS subtitle file sized for
 ## Roadmap
 
 - Safe-zone overlay preview (TikTok/Reels UI areas)
-- Loudness normalization helper (`loudnorm`) with stereo guarantee
 - Material/colour continuity notes for product-making videos
 
 ## Contributing

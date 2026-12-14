@@ -2,6 +2,7 @@ from __future__ import annotations
 import argparse, json, sys
 from .core import ass_template, evaluate
 from .probe import probe_video
+from .normalize import DEFAULT_TARGET_LUFS, DEFAULT_TRUE_PEAK, normalize
 from .subtitles import lint_cues, parse_subtitles
 
 def main(argv=None) -> int:
@@ -14,7 +15,21 @@ def main(argv=None) -> int:
     t.add_argument("--title", default="عنوان الفيديو")
     l = sub.add_parser("lint-subs", help="lint ASS/SRT subtitle timing and readability")
     l.add_argument("subtitles"); l.add_argument("--json", action="store_true")
+    n = sub.add_parser("normalize", help="normalize loudness to a target LUFS, always stereo")
+    n.add_argument("video"); n.add_argument("output")
+    n.add_argument("--target", type=float, default=DEFAULT_TARGET_LUFS,
+                   help="integrated loudness target in LUFS (default -14)")
+    n.add_argument("--true-peak", type=float, default=DEFAULT_TRUE_PEAK,
+                   help="true-peak ceiling in dBTP (default -1)")
     args = p.parse_args(argv)
+    if args.cmd == "normalize":
+        try:
+            normalize(args.video, args.output, args.target, args.true_peak)
+        except ValueError as exc:
+            print(f"FAIL  normalize: {exc}"); return 1
+        print(f"PASS  normalized {args.video} -> {args.output} "
+              f"({args.target:g} LUFS, true peak {args.true_peak:g} dBTP, stereo 48 kHz)")
+        return 0
     if args.cmd == "template":
         print(ass_template(args.title)); return 0
     if args.cmd == "lint-subs":
