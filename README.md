@@ -18,6 +18,10 @@ rules into one command.
   stereo guarantee (video stream copied untouched)
 - Arabic ASS/SRT subtitles: no overlaps, invalid timing, empty cues,
   flashes under 0.8s, lines over 42 chars, or reading speed over 20 chars/sec
+- Safe-zone overlay PNG marking TikTok/Reels UI danger areas (top bar,
+  right action rail, bottom caption zone) on a 1080×1920 canvas
+- Batch mode: check every video in a folder with a pass/fail summary and an
+  optional JSON report for CI or publishing checklists
 
 ## Install
 
@@ -44,14 +48,40 @@ arabic-reel-check lint-subs subs.ass
 
 arabic-reel-check normalize quiet-mono.mp4 loud-stereo.mp4
 # PASS  normalized quiet-mono.mp4 -> loud-stereo.mp4 (-14 LUFS, true peak -1 dBTP, stereo 48 kHz)
+
+arabic-reel-check safe-zone overlay.png --platform tiktok
+# PASS  wrote overlay.png (tiktok); safe area x 60-900, y 240-1440 of 1080x1920
+
+arabic-reel-check batch ./exports --json report.json
+# PASS  exports/reel-01.mp4
+# FAIL  exports/reel-02.mp4  (stereo_audio, audible_loudness)
+# 1/2 video(s) passed
 ```
 
 The `template` command prints a ready-to-edit ASS subtitle file sized for
 1080×1920 with an Arabic font stack and safe bottom margins for platform UI.
 
+The `safe-zone` command writes a transparent 1080×1920 PNG: translucent red
+where platform UI covers the video, a green border around the area guaranteed
+clear. Drop it over your edit to place Arabic titles and subtitles where
+viewers actually see them. `--platform reels` uses Instagram's areas.
+
+`check --json` prints a structured report (`file`, `passed`, `checks`) — see
+[examples/sample-report.json](examples/sample-report.json). A sample subtitle
+file lives at [examples/sample.srt](examples/sample.srt).
+
+## Changelog
+
+- **v0.4.0** — `safe-zone` overlay PNG (TikTok/Reels), `batch` folder checks
+  with JSON report, structured `check --json` report, examples folder.
+- **v0.3.0** — `normalize`: loudness to −14 LUFS, true-peak limited, stereo
+  48 kHz guaranteed, video stream copied untouched.
+- **v0.2.0** — `lint-subs`: Arabic ASS/SRT timing and readability linting.
+- **v0.1.0** — `check` (1080×1920, stereo, loudness, clipping) and RTL ASS
+  subtitle `template`.
+
 ## Roadmap
 
-- Safe-zone overlay preview (TikTok/Reels UI areas)
 - Material/colour continuity notes for product-making videos
 
 ## Contributing

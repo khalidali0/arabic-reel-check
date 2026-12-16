@@ -4,6 +4,8 @@ from .core import ass_template, evaluate
 from .probe import probe_video
 from .normalize import DEFAULT_TARGET_LUFS, DEFAULT_TRUE_PEAK, normalize
 from .subtitles import lint_cues, parse_subtitles
+from .batch import batch_check, check_one
+from .safezone import ZONES, safe_rect, write_overlay
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="arabic-reel-check",
@@ -21,7 +23,38 @@ def main(argv=None) -> int:
                    help="integrated loudness target in LUFS (default -14)")
     n.add_argument("--true-peak", type=float, default=DEFAULT_TRUE_PEAK,
                    help="true-peak ceiling in dBTP (default -1)")
+    z = sub.add_parser("safe-zone", help="write a TikTok/Reels safe-zone overlay PNG (1080x1920)")
+    z.add_argument("output", nargs="?", default="safe-zone.png")
+    z.add_argument("--platform", choices=sorted(ZONES), default="tiktok")
+    b = sub.add_parser("batch", help="check every video in a folder")
+    b.add_argument("folder"); b.add_argument("--recursive", action="store_true")
+    b.add_argument("--json", metavar="REPORT", help="also write a JSON report to this path")
     args = p.parse_args(argv)
+    if args.cmd == "safe-zone":
+        write_overlay(args.output, args.platform)
+        r = safe_rect(args.platform)
+        print(f"PASS  wrote {args.output} ({args.platform}); safe area "
+              f"x {r.x0}-{r.x1}, y {r.y0}-{r.y1} of 1080x1920")
+        return 0
+    if args.cmd == "batch":
+        try:
+            report = batch_check(args.folder, args.recursive)
+        except ValueError as exc:
+            print(f"FAIL  batch: {exc}"); return 1
+        for v in report["videos"]:
+            if "error" in v:
+                print(f"FAIL  {v['file']}: {v['error']}")
+            else:
+                failed = [c["name"] for c in v["checks"] if not c["passed"]]
+                print(f"{'PASS' if v['passed'] else 'FAIL'}  {v['file']}"
+                      + (f"  ({', '.join(failed)})" if failed else ""))
+        print(f"{report['passed']}/{report['total']} video(s) passed")
+        if args.json:
+            from pathlib import Path
+            Path(args.json).write_text(
+                json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+            print(f"report written to {args.json}")
+        return 0 if report["failed"] == 0 and report["total"] > 0 else 1
     if args.cmd == "normalize":
         try:
             normalize(args.video, args.output, args.target, args.true_peak)
@@ -45,12 +78,13 @@ def main(argv=None) -> int:
         else:
             print(f"PASS  {len(cues)} cue(s): no timing or readability issues")
         return 0 if not issues else 1
-    checks = evaluate(probe_video(args.video))
     if args.json:
-        print(json.dumps([c.__dict__ for c in checks], ensure_ascii=False, indent=2))
-    else:
-        for c in checks:
-            print(f"{'PASS' if c.passed else 'FAIL'}  {c.name}: {c.detail}")
+        report = check_one(args.video)
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 0 if report["passed"] else 1
+    checks = evaluate(probe_video(args.video))
+    for c in checks:
+        print(f"{'PASS' if c.passed else 'FAIL'}  {c.name}: {c.detail}")
     return 0 if all(c.passed for c in checks) else 1
 
 if __name__ == "__main__":
