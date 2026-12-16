@@ -6,11 +6,15 @@ from .normalize import DEFAULT_TARGET_LUFS, DEFAULT_TRUE_PEAK, normalize
 from .subtitles import lint_cues, parse_subtitles
 from .batch import batch_check, check_one
 from .safezone import ZONES, safe_rect, write_overlay
+from .doctor import doctor
+from . import __version__
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="arabic-reel-check",
         description="Check Arabic vertical videos before publishing.")
+    p.add_argument("--version", action="version", version=f"arabic-reel-check {__version__}")
     sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("doctor", help="check Python, ffmpeg and ffprobe are ready")
     c = sub.add_parser("check", help="check resolution, stereo audio and loudness")
     c.add_argument("video"); c.add_argument("--json", action="store_true")
     t = sub.add_parser("template", help="print an RTL ASS subtitle template")
@@ -30,6 +34,11 @@ def main(argv=None) -> int:
     b.add_argument("folder"); b.add_argument("--recursive", action="store_true")
     b.add_argument("--json", metavar="REPORT", help="also write a JSON report to this path")
     args = p.parse_args(argv)
+    if args.cmd == "doctor":
+        rows = doctor()
+        for r in rows:
+            print(f"{'PASS' if r.found else 'FAIL'}  {r.name}: {r.detail}")
+        return 0 if all(r.found for r in rows) else 1
     if args.cmd == "safe-zone":
         write_overlay(args.output, args.platform)
         r = safe_rect(args.platform)

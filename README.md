@@ -8,6 +8,19 @@ export, mono audio, a voiceover too quiet to hear on a phone, or subtitles
 that break right-to-left rendering. `arabic-reel-check` turns those production
 rules into one command.
 
+## بالعربي — ابدأ من هنا
+
+أداة مجانية تفحص فيديوك العمودي قبل نشره على TikTok أو Reels: الأبعاد
+1080×1920، الصوت ستيريو وعالٍ بما يكفي، مناطق أمان واجهة التطبيق،
+وسلامة الترجمات العربية RTL. تحتاج Python 3.10+ و`ffmpeg`.
+
+```bash
+pipx install git+https://github.com/khalidali0/arabic-reel-check
+arabic-reel-check check my-video.mp4
+```
+
+بدون pipx: `pip install git+https://github.com/khalidali0/arabic-reel-check`
+
 ## Checks
 
 - Vertical resolution is exactly **1080×1920**
@@ -20,6 +33,7 @@ rules into one command.
   flashes under 0.8s, lines over 42 chars, or reading speed over 20 chars/sec
 - Safe-zone overlay PNG marking TikTok/Reels UI danger areas (top bar,
   right action rail, bottom caption zone) on a 1080×1920 canvas
+- `doctor` command verifying Python/ffmpeg/ffprobe before first use
 - Batch mode: check every video in a folder with a pass/fail summary and an
   optional JSON report for CI or publishing checklists
 
@@ -28,7 +42,9 @@ rules into one command.
 Requires Python 3.10+ and `ffmpeg`/`ffprobe` on your PATH.
 
 ```bash
-pip install -e .
+pipx install git+https://github.com/khalidali0/arabic-reel-check
+# or: pip install git+https://github.com/khalidali0/arabic-reel-check
+# from a clone: pip install -e .
 ```
 
 ## Usage
@@ -40,6 +56,11 @@ arabic-reel-check check my-video.mp4
 # PASS  has_duration: 84.00s
 # PASS  audible_loudness: mean -14.8 dB (minimum -18.0 dB)
 # PASS  no_clipping: max -0.8 dB
+
+arabic-reel-check doctor
+# PASS  python: Python 3.12.x (need 3.10+)
+# PASS  ffmpeg: ffmpeg version ...
+# PASS  ffprobe: ffprobe version ...
 
 arabic-reel-check check my-video.mp4 --json
 arabic-reel-check template --title "الذرة السلمية" > subs.ass
@@ -71,6 +92,9 @@ viewers actually see them. `--platform reels` uses Instagram's areas.
 file lives at [examples/sample.srt](examples/sample.srt).
 
 ## Changelog
+
+- **v0.5.0** — `doctor` environment check (Python, ffmpeg, ffprobe) and
+  `--version`; Arabic quick-start with one-line pipx install in README.
 
 - **v0.4.0** — `safe-zone` overlay PNG (TikTok/Reels), `batch` folder checks
   with JSON report, structured `check --json` report, examples folder.
